@@ -58,65 +58,48 @@ def plain(maze):
             grid[n]=35; app(n); added=True
     return -1
 
-def bidir(maze, budget=None, use_list=True):
-    grid,W,s,e=parse(maze); size=len(grid)
-    if use_list:
-        distA=[0]*size; distB=[0]*size
-    else:
-        distA=array('i',[0])*size; distB=array('i',[0])*size
+def bidir(maze, budget=None):
+    # No distance arrays: a cell claimed by the other side and adjacent
+    # to this frontier cannot have been expanded yet (its expansion
+    # would have claimed or met this frontier cell), so it sits in the
+    # other frontier at exactly the other depth -- every meeting in a
+    # level is da+db, returnable on first contact.
+    grid,W,s,e=parse(maze)
     grid[s]=1; grid[e]=2
     fa=[s]; fb=[e]; da=0; db=0; expanded=0
     while fa and fb:
         if budget is not None and expanded>budget: return None
         if len(fa)<=len(fb):
-            expanded+=len(fa); da+=1; nf=[]; app=nf.append; best=1<<30
+            expanded+=len(fa); da+=1; nf=[]; app=nf.append
             for p in fa:
                 n=p-1; v=grid[n]
-                if v>35: grid[n]=1; distA[n]=da; app(n)
-                elif v==2:
-                    cand=da+distB[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=1; app(n)
+                elif v==2: return da+db
                 n=p+1; v=grid[n]
-                if v>35: grid[n]=1; distA[n]=da; app(n)
-                elif v==2:
-                    cand=da+distB[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=1; app(n)
+                elif v==2: return da+db
                 n=p-W; v=grid[n]
-                if v>35: grid[n]=1; distA[n]=da; app(n)
-                elif v==2:
-                    cand=da+distB[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=1; app(n)
+                elif v==2: return da+db
                 n=p+W; v=grid[n]
-                if v>35: grid[n]=1; distA[n]=da; app(n)
-                elif v==2:
-                    cand=da+distB[n]
-                    if cand<best: best=cand
-            if best<1<<30: return best
+                if v>35: grid[n]=1; app(n)
+                elif v==2: return da+db
             fa=nf
         else:
-            expanded+=len(fb); db+=1; nf=[]; app=nf.append; best=1<<30
+            expanded+=len(fb); db+=1; nf=[]; app=nf.append
             for p in fb:
                 n=p-1; v=grid[n]
-                if v>35: grid[n]=2; distB[n]=db; app(n)
-                elif v==1:
-                    cand=db+distA[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=2; app(n)
+                elif v==1: return da+db
                 n=p+1; v=grid[n]
-                if v>35: grid[n]=2; distB[n]=db; app(n)
-                elif v==1:
-                    cand=db+distA[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=2; app(n)
+                elif v==1: return da+db
                 n=p-W; v=grid[n]
-                if v>35: grid[n]=2; distB[n]=db; app(n)
-                elif v==1:
-                    cand=db+distA[n]
-                    if cand<best: best=cand
+                if v>35: grid[n]=2; app(n)
+                elif v==1: return da+db
                 n=p+W; v=grid[n]
-                if v>35: grid[n]=2; distB[n]=db; app(n)
-                elif v==1:
-                    cand=db+distA[n]
-                    if cand<best: best=cand
-            if best<1<<30: return best
+                if v>35: grid[n]=2; app(n)
+                elif v==1: return da+db
             fb=nf
     return -1
 
@@ -214,12 +197,12 @@ def solve(maze):
     elif 0.45<rowmax<0.60 and 0.45<colmax<0.60 and wf>0.20:
         astar_cap=2*manh+500  # pillars
     if astar_cap is not None:
-        r=bidir(maze,probe_budget,use_list=False)
+        r=bidir(maze,probe_budget)
         if r is not None: return r
         r=astar(maze,astar_cap)
         if r is not None: return r
     else:
-        r=bidir(maze,probe_budget,use_list=False)
+        r=bidir(maze,probe_budget)
         if r is not None: return r
     cap=int(1800*open_cells/N)+300
     if manh<=cap:
